@@ -29,6 +29,9 @@ def process(domain: str, sends_left: int) -> ProspectState:
             return s
         research.extract(s)                             # 2 extract
         research.qualify(s)                             # 3 qualify (adaptive loop)
+        if s.status == "manual_review" and outreach.human_approved(s.domain):
+            s.status = "qualified"                      # human-in-the-loop decision (L4 worst case)
+            s.decide("3-qualify", "human_approved", "Flagged for review; Growth Lead approved via poc_overrides.json")
         if s.status != "qualified":
             return s
         outreach.find_poc(s)                            # 4 PoC
