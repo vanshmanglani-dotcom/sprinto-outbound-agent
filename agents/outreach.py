@@ -63,6 +63,12 @@ def _hunter(domain: str) -> dict:
     return data
 
 
+def human_approved(domain: str) -> bool:
+    if not OVERRIDES.exists():
+        return False
+    return bool(json.loads(OVERRIDES.read_text()).get(domain, {}).get("approve"))
+
+
 def find_poc(state: ProspectState) -> ProspectState:
     if OVERRIDES.exists():
         ov = json.loads(OVERRIDES.read_text()).get(state.domain)

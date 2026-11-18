@@ -136,7 +136,7 @@ def qualify(state: ProspectState) -> ProspectState:
     result = {}
     while True:
         final = state.fetches_used >= MAX_EXTRA_FETCHES
-        result = llm_json(_qualify_prompt(state, final))
+        result = llm_json(_qualify_prompt(state, final), temperature=0.0)
         score, hits, dqs = _score(result)
         nxt = result.get("next_fetch")
         # short-circuit: a hard disqualifier ends the assessment (Evidence Map)
