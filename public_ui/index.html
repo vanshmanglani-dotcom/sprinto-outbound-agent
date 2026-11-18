@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sprinto Outbound Agent</title>
+<style>
+  :root{--bg:#0b0d12;--card:#141821;--line:#232a36;--txt:#e7ebf2;--mut:#8a94a6;--acc:#5b8cff;--ok:#2fbf71;--warn:#e6a23c;--bad:#e5484d}
+  *{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif;background:var(--bg);color:var(--txt)}
+  .wrap{max-width:980px;margin:0 auto;padding:32px 20px 80px}
+  h1{font-size:26px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 24px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  textarea,input[type=text],input[type=password]{background:#0f1218;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:10px 12px;font:inherit}
+  textarea{width:100%;min-height:78px;resize:vertical}
+  button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer}
+  button:disabled{opacity:.5;cursor:wait}
+  label{color:var(--mut);font-size:14px}
+  .steps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 2px}
+  .step{font-size:12px;text-align:center;padding:6px 4px;border-radius:6px;background:#0f1218;border:1px solid var(--line);color:var(--mut)}
+  .step.done{border-color:var(--ok);color:var(--ok)}.step.stop{border-color:var(--warn);color:var(--warn)}.step.err{border-color:var(--bad);color:var(--bad)}
+  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;text-transform:uppercase}
+  .qualified,.done-s{background:#123a26;color:var(--ok)}.disqualified{background:#3a1416;color:var(--bad)}.manual_review{background:#3a2c12;color:var(--warn)}.error{background:#3a1416;color:var(--bad)}
+  h3{margin:16px 0 6px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
+  pre{white-space:pre-wrap;background:#0f1218;border:1px solid var(--line);border-radius:8px;padding:14px;margin:0;font:14px/1.55 ui-monospace,Menlo,monospace}
+  ul{margin:4px 0;padding-left:18px}li{margin:2px 0}.mut{color:var(--mut)}
+  .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+  .score{font-size:28px;font-weight:800}
+  details summary{cursor:pointer;color:var(--acc)}
+  #health{font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Sprinto Outbound Agent</h1>
+  <p class="sub">Enter some domains. Seven agents scrape each site, extract the facts, qualify it against Sprinto's ICP (fetching extra pages when needed), find a contact with Hunter.io, work out two pain points, write a personalised email and send it through Gmail. Every email goes to our own inbox.</p>
+
+  <div class="card">
+    <label for="domains">Domains (one per line)</label>
+    <textarea id="domains">revspot.ai</textarea>
+    <div class="row" style="margin-top:10px">
+      <label><input type="checkbox" id="dry" checked> Dry run (draft only, don't send)</label>
+      <input type="password" id="pass" placeholder="Passcode" style="display:none">
+      <button id="go">Run pipeline</button>
+      <span id="health" class="mut"></span>
+    </div>
+  </div>
+  <div id="out"></div>
+</div>
+<script>
+const $ = s => document.querySelector(s);
+const STEPS = ["1 Scrape","2 Extract","3 Qualify","4 PoC","5 Pains","6 Write","7 Send"];
+const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+
+fetch("/api/health").then(r=>r.json()).then(h=>{
+  $("#health").textContent = h.ok ? "● All keys configured" : "● Missing keys: " + Object.entries(h.keys_configured).filter(([k,v])=>!v).map(([k])=>k).join(", ");
+  $("#health").style.color = h.ok ? "var(--ok)" : "var(--bad)";
+  if (h.passcode_required) $("#pass").style.display = "";
+}).catch(()=>{});
+
+function stepState(d){
+  const st = Array(7).fill("");
+  const has = s => d.decisions.some(x => x.step.startsWith(s));
+  ["1-","2-","3-","4-","5-","6-","7-"].forEach((p,i)=>{ if (has(p)) st[i]="done"; });
+  const q = d.qualification?.verdict;
+  if (q && q!=="qualified") st[2]="stop";
+  if (d.status==="manual_review" && !d.poc?.email) st[3]="stop";
+  if (d.send_status==="failed") st[6]="err";
+  if (d.status==="error") { const i = st.lastIndexOf("done"); st[Math.min(i+1,6)]="err"; }
+  return st;
+}
+
+function render(d, el){
+  const q = d.qualification || {}, p = d.poc || {}, e = d.email || {};
+  const st = stepState(d);
+  el.innerHTML = `
+    <div class="head"><div><b style="font-size:18px">${esc(d.company?.name || d.domain)}</b> <span class="mut">${esc(d.domain)}</span><br>
+      <span class="mut">${esc(d.company?.one_liner || "")}</span></div>
+      <div style="text-align:right"><span class="pill ${esc(q.verdict||d.status)}">${esc(q.verdict||d.status)}</span>
+      ${q.score!==undefined?`<div class="score">${q.score}<span class="mut" style="font-size:14px">/100 · ${esc(q.tier)}</span></div>`:""}</div></div>
+    <div class="steps">${STEPS.map((s,i)=>`<div class="step ${st[i]}">${s}</div>`).join("")}</div>
+    ${q.signals_hit?`<h3>Why it qualified (or didn't)</h3><ul>${q.signals_hit.map(s=>`<li>${esc(s)}</li>`).join("")}${(q.disqualifiers||[]).map(s=>`<li style="color:var(--bad)">Disqualifier: ${esc(s)}</li>`).join("")}</ul><p class="mut">${esc(q.summary)} · extra pages fetched: ${q.fetches_used}/4</p>`:""}
+    ${p.email?`<h3>Why this person</h3><p><b>${esc(p.first_name)} ${esc(p.last_name||"")}</b>, ${esc(p.position||"")} <span class="mut">(${esc(p.email)}, Hunter confidence ${p.confidence}%, size bucket ${esc(p.size_bucket)})</span><br><span class="mut">Other candidates: ${esc((p.alternatives||[]).join(" · ")||"none")}</span></p>`:""}
+    ${d.pain_points?.length?`<h3>Two pain points</h3><ul>${d.pain_points.map(x=>`<li><b>${esc(x.pain)}</b> <span class="mut">Evidence: ${esc(x.evidence)}</span></li>`).join("")}</ul>`:""}
+    ${e.body?`<h3>Email ${d.send_status==="sent"?"✓ sent":"("+esc(d.send_status)+")"}</h3><pre><b>Subject: ${esc(e.subject)}</b>\n\n${esc(e.body)}</pre><p class="mut">Hook: ${esc(e.hook_used)}</p>`:""}
+    <details style="margin-top:10px"><summary>Full decision trail (${d.decisions.length} steps)</summary><ul>${d.decisions.map(x=>`<li><b>${esc(x.step)}</b> → <code>${esc(x.decision)}</code> <span class="mut">${esc(x.why)}</span></li>`).join("")}</ul></details>`;
+}
+
+$("#go").onclick = async () => {
+  const domains = $("#domains").value.split(/\s+/).map(s=>s.trim()).filter(Boolean);
+  if (!domains.length) return;
+  $("#go").disabled = true; $("#out").innerHTML = "";
+  for (const domain of domains){
+    const el = document.createElement("div"); el.className="card";
+    el.innerHTML = `<b>${esc(domain)}</b> <span class="mut">running all seven agents… (about 30–90s)</span>`;
+    $("#out").appendChild(el);
+    try{
+      const r = await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},
+        body:JSON.stringify({domain, dry_run:$("#dry").checked, passcode:$("#pass").value})});
+      const d = await r.json();
+      if (!r.ok) { el.innerHTML = `<b>${esc(domain)}</b> <span style="color:var(--bad)">${esc(d.error||r.status)}</span>`; continue; }
+      render(d, el);
+    }catch(err){ el.innerHTML = `<b>${esc(domain)}</b> <span style="color:var(--bad)">Request failed or timed out: ${esc(err)}</span>`; }
+  }
+  $("#go").disabled = false;
+};
+</script>
+</body>
+</html>
