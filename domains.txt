@@ -1,0 +1,10 @@
+# One domain per line. Prospects expected to qualify:
+revspot.ai
+farseer.com
+superleap.com
+cometly.com
+# Already certified (should be weak / disqualified):
+tekst.com
+# Negative controls:
+freshworks.com
+bluetokaicoffee.com
