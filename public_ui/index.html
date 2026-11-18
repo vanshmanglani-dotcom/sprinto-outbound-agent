@@ -3,107 +3,731 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sprinto Outbound Agent</title>
+<title>The Outbound Express: seven agents, one cold email</title>
+<meta name="description" content="Punch a ticket with a company's domain. Seven agents ride the line: scrape, extract, qualify, find the contact, name the pains, write, send.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Big+Shoulders+Display:wght@500;700;900&family=Bodoni+Moda:ital,opsz,wght@0,6..96,500;0,6..96,800;1,6..96,500;1,6..96,700&family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,600;1,6..72,400&family=IBM+Plex+Mono:wght@400;600&display=swap" rel="stylesheet">
 <style>
-  :root{--bg:#0b0d12;--card:#141821;--line:#232a36;--txt:#e7ebf2;--mut:#8a94a6;--acc:#5b8cff;--ok:#2fbf71;--warn:#e6a23c;--bad:#e5484d}
-  *{box-sizing:border-box}body{margin:0;font:15px/1.5 -apple-system,BlinkMacSystemFont,Inter,Segoe UI,sans-serif;background:var(--bg);color:var(--txt)}
-  .wrap{max-width:980px;margin:0 auto;padding:32px 20px 80px}
-  h1{font-size:26px;margin:0 0 4px}.sub{color:var(--mut);margin:0 0 24px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:16px}
-  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-  textarea,input[type=text],input[type=password]{background:#0f1218;border:1px solid var(--line);color:var(--txt);border-radius:8px;padding:10px 12px;font:inherit}
-  textarea{width:100%;min-height:78px;resize:vertical}
-  button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 18px;font-weight:600;cursor:pointer}
-  button:disabled{opacity:.5;cursor:wait}
-  label{color:var(--mut);font-size:14px}
-  .steps{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin:6px 0 2px}
-  .step{font-size:12px;text-align:center;padding:6px 4px;border-radius:6px;background:#0f1218;border:1px solid var(--line);color:var(--mut)}
-  .step.done{border-color:var(--ok);color:var(--ok)}.step.stop{border-color:var(--warn);color:var(--warn)}.step.err{border-color:var(--bad);color:var(--bad)}
-  .pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:700;text-transform:uppercase}
-  .qualified,.done-s{background:#123a26;color:var(--ok)}.disqualified{background:#3a1416;color:var(--bad)}.manual_review{background:#3a2c12;color:var(--warn)}.error{background:#3a1416;color:var(--bad)}
-  h3{margin:16px 0 6px;font-size:14px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em}
-  pre{white-space:pre-wrap;background:#0f1218;border:1px solid var(--line);border-radius:8px;padding:14px;margin:0;font:14px/1.55 ui-monospace,Menlo,monospace}
-  ul{margin:4px 0;padding-left:18px}li{margin:2px 0}.mut{color:var(--mut)}
-  .head{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
-  .score{font-size:28px;font-weight:800}
-  details summary{cursor:pointer;color:var(--acc)}
-  #health{font-size:13px}
+:root{
+  --paper:#efe6d2; --paper-2:#e6dbc2; --card:#f7f1e3; --ink:#1b1814; --ink-2:#4a433a; --mute:#857a69;
+  --red:#b8321c; --yellow:#f3cf3e; --green:#1e4a38; --rule:#1b1814;
+  --display:"Big Shoulders Display", "Arial Narrow", sans-serif;
+  --serif:"Newsreader", Georgia, serif;
+  --bodoni:"Bodoni Moda", "Didot", Georgia, serif;
+  --mono:"IBM Plex Mono", ui-monospace, Menlo, monospace;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:18px/1.55 var(--serif);
+  background-image:radial-gradient(rgba(27,24,20,.06) 1px, transparent 1.2px);background-size:5px 5px}
+a{color:inherit}
+::selection{background:var(--yellow)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 28px}
+.mono{font-family:var(--mono);font-size:12.5px;letter-spacing:.04em;text-transform:uppercase}
+.hl{background:linear-gradient(transparent 52%, var(--yellow) 52%, var(--yellow) 92%, transparent 92%);padding:0 .08em}
+hr.double{border:0;border-top:3px solid var(--rule);border-bottom:1px solid var(--rule);height:6px;margin:0}
+hr.thin{border:0;border-top:1px solid var(--rule);margin:0}
+
+/* ---------- masthead ---------- */
+.topline{display:flex;justify-content:space-between;gap:16px;padding:10px 0;border-bottom:1px solid var(--rule)}
+.nameplate{text-align:center;padding:22px 0 14px}
+.nameplate h1{margin:0;font:800 clamp(46px,8.4vw,118px)/.9 var(--bodoni);letter-spacing:-.02em}
+.nameplate h1 i{font-weight:500}
+.nameplate .tag{margin-top:10px;font:italic 400 19px var(--serif);color:var(--ink-2)}
+nav.sections{display:flex;justify-content:center;gap:0;border-top:1px solid var(--rule);border-bottom:3px double var(--rule)}
+nav.sections a{font:700 15px var(--display);letter-spacing:.14em;text-transform:uppercase;text-decoration:none;padding:10px 22px;border-right:1px solid var(--rule)}
+nav.sections a:first-child{border-left:1px solid var(--rule)}
+nav.sections a:hover{background:var(--ink);color:var(--paper)}
+
+/* ---------- hero ---------- */
+.hero{display:grid;grid-template-columns:1.25fr 1fr;gap:0;border-bottom:1px solid var(--rule)}
+.hero .lede{padding:40px 36px 40px 0;border-right:1px solid var(--rule)}
+.kicker{font:700 14px var(--display);letter-spacing:.2em;text-transform:uppercase;color:var(--red)}
+.hero h2{font:900 clamp(48px,6.6vw,96px)/.88 var(--display);text-transform:uppercase;margin:12px 0 20px;letter-spacing:-.005em}
+.hero h2 em{font:italic 700 .78em/1 var(--bodoni);text-transform:none;letter-spacing:0;color:var(--red)}
+.dropcap::first-letter{float:left;font:800 74px/.8 var(--bodoni);padding:6px 10px 0 0;color:var(--ink)}
+.hero p{max-width:590px;margin:0 0 16px}
+.ctas{display:flex;gap:14px;flex-wrap:wrap;margin-top:26px;align-items:center}
+.btn{font:700 17px var(--display);letter-spacing:.14em;text-transform:uppercase;border:2px solid var(--ink);background:var(--ink);color:var(--paper);padding:13px 22px;cursor:pointer;text-decoration:none;display:inline-block;position:relative}
+.btn:hover{background:var(--red);border-color:var(--red)}
+.btn.ghost{background:transparent;color:var(--ink)}
+.btn.ghost:hover{background:var(--yellow);color:var(--ink);border-color:var(--ink)}
+.btn:focus-visible,input:focus-visible,.cls label:focus-within{outline:3px solid var(--yellow);outline-offset:2px}
+.aside-note{font:italic 15px var(--serif);color:var(--ink-2)}
+
+/* departures board */
+.board{padding:28px 0 28px 32px}
+.board-in{background:#141210;color:#f1e4c4;padding:18px 18px 14px;border:6px solid #2a2520;box-shadow:inset 0 0 0 1px #4a4136}
+.board-head{display:flex;justify-content:space-between;align-items:baseline;border-bottom:1px solid #4a4136;padding-bottom:8px;margin-bottom:6px}
+.board-head b{font:900 26px var(--display);letter-spacing:.12em;color:var(--yellow)}
+.board table{width:100%;border-collapse:collapse;font-family:var(--mono);font-size:13.5px}
+.board th{font-weight:400;color:#9c8f77;text-align:left;font-size:11px;letter-spacing:.12em;padding:6px 4px}
+.board td{padding:7px 4px;border-top:1px dashed #3a332b}
+.flap{display:inline-block;background:#221e1a;padding:1px 5px;margin-right:2px;border-bottom:1px solid #000;min-width:1.1em;text-align:center}
+.st-on{color:var(--yellow)}
+.board .foot{margin-top:10px;color:#9c8f77;font-size:11px}
+
+.facts{display:grid;grid-template-columns:1fr 1fr;border:1px solid var(--ink);margin-top:22px}
+.facts div{padding:12px 14px;border-right:1px solid var(--ink);border-bottom:1px solid var(--ink)}
+.facts div:nth-child(2n){border-right:0}.facts div:nth-child(n+3){border-bottom:0}
+.facts b{display:block;font:800 44px/.9 var(--bodoni);color:var(--red)}
+.facts span{font:italic 15px var(--serif);color:var(--ink-2)}
+.pull{margin:22px 0 0;padding:14px 0 0;border-top:3px double var(--ink);font:italic 600 28px/1.15 var(--bodoni)}
+.pull cite{display:block;margin-top:8px;font:normal 600 11.5px var(--mono);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+/* ---------- section scaffolding ---------- */
+section{padding:56px 0;border-bottom:1px solid var(--rule)}
+.sec-head{display:grid;grid-template-columns:120px 1fr auto;gap:24px;align-items:end;margin-bottom:30px}
+.sec-no{font:800 92px/.8 var(--bodoni);color:var(--red)}
+.sec-head h3{margin:0;font:900 clamp(38px,4.6vw,64px)/.9 var(--display);text-transform:uppercase}
+.sec-head p{margin:8px 0 0;font:italic 19px var(--serif);color:var(--ink-2);max-width:620px}
+
+/* route map */
+.route{position:relative;margin:10px 0 34px}
+.route-line{position:absolute;left:3%;right:3%;top:27px;height:6px;background:var(--ink)}
+.route-line::after{content:"";position:absolute;inset:2px 0;background:repeating-linear-gradient(90deg,var(--paper) 0 10px,transparent 10px 22px)}
+.stops{display:grid;grid-template-columns:repeat(7,1fr);position:relative}
+.stop{text-align:center}
+.dot{width:60px;height:60px;border-radius:50%;margin:0 auto;background:var(--card);border:5px solid var(--ink);display:grid;place-items:center;font:800 24px var(--bodoni)}
+.stop:nth-child(3) .dot{background:var(--yellow)}
+.stop .nm{font:800 19px/1.05 var(--display);text-transform:uppercase;letter-spacing:.06em;margin-top:10px}
+.stop .sub{font:italic 15px/1.3 var(--serif);color:var(--ink-2);margin-top:4px;padding:0 6px}
+
+.timetable{display:grid;grid-template-columns:repeat(4,1fr);border-top:3px solid var(--rule);border-left:1px solid var(--rule)}
+.tt{border-right:1px solid var(--rule);border-bottom:1px solid var(--rule);padding:18px 18px 20px;background:transparent}
+.tt.wide{grid-column:span 2;background:var(--card)}
+.tt .mono{color:var(--red)}
+.tt h4{margin:6px 0 8px;font:700 26px/1 var(--bodoni)}
+.tt p{margin:0;font-size:16.5px}
+.tt .io{margin-top:12px;font-family:var(--mono);font-size:12px;color:var(--ink-2);border-top:1px dotted var(--ink-2);padding-top:8px}
+
+/* does / doesn't */
+.ledger{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--ink)}
+.ledger > div{padding:26px 30px}
+.ledger > div + div{border-left:2px solid var(--ink);background:var(--paper-2)}
+.ledger h4{margin:0 0 14px;font:900 34px var(--display);text-transform:uppercase;letter-spacing:.04em;display:flex;align-items:center;gap:12px}
+.mark{display:inline-grid;place-items:center;width:34px;height:34px;border:2px solid var(--ink);font:700 20px var(--mono)}
+.ledger ol{margin:0;padding:0;list-style:none;counter-reset:l}
+.ledger li{counter-increment:l;display:grid;grid-template-columns:44px 1fr;padding:11px 0;border-top:1px solid rgba(27,24,20,.35);font-size:17px}
+.ledger li::before{content:counter(l,upper-roman)".";font:600 14px var(--mono);color:var(--red);padding-top:3px}
+.ledger li b{font-weight:600}
+
+/* ---------- ticket booth ---------- */
+.booth{display:grid;grid-template-columns:1fr 1.5fr;gap:44px;align-items:start}
+.booth-notes p{margin:0 0 14px}
+.booth-notes .rule-box{border:1px solid var(--ink);padding:14px 16px;margin-top:18px;background:var(--card)}
+.ticket{display:grid;grid-template-columns:1fr 150px;background:var(--card);position:relative;filter:drop-shadow(3px 4px 0 var(--ink));transform:rotate(-.6deg)}
+.ticket::before,.ticket::after{content:"";position:absolute;width:26px;height:26px;border-radius:50%;background:var(--paper);right:137px}
+.ticket::before{top:-13px}.ticket::after{bottom:-13px}
+.t-main{padding:24px 28px 26px;border:2px solid var(--ink);border-right:2px dashed var(--ink)}
+.t-stub{border:2px solid var(--ink);border-left:0;padding:22px 14px;display:flex;flex-direction:column;justify-content:space-between;text-align:center;background:repeating-linear-gradient(135deg,transparent 0 9px,rgba(184,50,28,.07) 9px 11px)}
+.t-top{display:flex;justify-content:space-between;align-items:flex-start;border-bottom:3px double var(--ink);padding-bottom:12px;margin-bottom:16px}
+.t-top .co{font:900 30px/.9 var(--display);text-transform:uppercase;letter-spacing:.05em}
+.t-top .co small{display:block;font:italic 500 15px var(--bodoni);text-transform:none;letter-spacing:0;color:var(--ink-2);margin-top:4px}
+.t-no{font:600 13px var(--mono);color:var(--red);text-align:right}
+.field{margin-bottom:16px}
+.field label{display:flex;justify-content:space-between;font:600 11.5px var(--mono);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin-bottom:4px}
+.field label span{color:var(--red)}
+.field input{width:100%;font:500 26px var(--bodoni);color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);padding:4px 2px 6px;border-radius:0}
+.field input::placeholder{color:#b3a68f;font-style:italic}
+.field .hint{font:italic 14px var(--serif);color:var(--mute);margin-top:4px}
+.field .err{font:600 12px var(--mono);color:var(--red);margin-top:4px;display:none}
+.field.bad .err{display:block}.field.bad input{border-bottom-color:var(--red)}
+.cls{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink);margin:6px 0 20px}
+.cls label{cursor:pointer;padding:10px 12px;border-right:1px solid var(--ink);position:relative}
+.cls label:last-child{border-right:0}
+.cls input{position:absolute;opacity:0}
+.cls b{display:block;font:800 17px var(--display);text-transform:uppercase;letter-spacing:.08em}
+.cls small{font:italic 13.5px/1.25 var(--serif);color:var(--ink-2)}
+.cls label:has(input:checked){background:var(--ink);color:var(--paper)}
+.cls label:has(input:checked) small{color:#d9ccb2}
+.punch{width:100%;font-size:20px;padding:15px}
+.t-stub .admit{font:900 34px/.85 var(--display);text-transform:uppercase}
+.t-stub .seat{font:600 12px var(--mono);letter-spacing:.1em}
+.t-stub .barcode{height:56px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 12px)}
+.status-line{margin-top:12px;font:600 12px var(--mono);letter-spacing:.06em}
+.ok{color:var(--green)}.bad-t{color:var(--red)}
+
+/* ---------- the ride ---------- */
+#ride{display:none;background:var(--ink);color:var(--paper);padding:0;border-bottom:0}
+#ride.on{display:block}
+.ride-head{display:grid;grid-template-columns:1fr auto;gap:20px;align-items:end;padding:40px 0 18px;border-bottom:1px solid #4a4136}
+.ride-head h3{margin:0;font:900 clamp(40px,5vw,72px)/.9 var(--display);text-transform:uppercase}
+.ride-head h3 em{font:italic 700 .7em var(--bodoni);text-transform:none;color:var(--yellow)}
+.ride-meta{text-align:right;font:13px/1.7 var(--mono);color:#cfc2a6}
+.ride-meta b{color:var(--yellow);font-weight:600}
+.track-wrap{position:relative;padding:58px 0 18px;overflow:hidden}
+.rails{position:absolute;left:4%;right:4%;top:99px;height:14px;border-top:3px solid #cfc2a6;border-bottom:3px solid #cfc2a6;
+  background:repeating-linear-gradient(90deg,transparent 0 14px,#6b5f4d 14px 18px)}
+.rstops{display:grid;grid-template-columns:repeat(7,1fr);position:relative;z-index:1;margin-top:44px}
+.rs{text-align:center}
+.rs .lamp{width:30px;height:30px;border-radius:50%;margin:0 auto;border:3px solid #cfc2a6;background:#141210;transition:background .3s, box-shadow .3s}
+.rs.arrived .lamp{background:var(--yellow);box-shadow:0 0 0 6px rgba(243,207,62,.18)}
+.rs.halt .lamp{background:var(--red)}
+.rs.now .lamp{animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{background:var(--yellow)}}
+.rs .rn{font:800 15px var(--display);letter-spacing:.1em;text-transform:uppercase;margin-top:10px;color:#cfc2a6}
+.rs.arrived .rn,.rs.now .rn{color:var(--paper)}
+.rs .rt{font:11px var(--mono);color:#8f846f;margin-top:2px}
+.loco{position:absolute;top:55px;left:7.14%;width:118px;transform:translateX(-50%);transition:left 1.1s cubic-bezier(.5,0,.3,1);z-index:2}
+.loco svg{display:block;width:100%;height:auto}
+.smoke{position:absolute;left:18px;top:-6px;width:14px;height:14px;border-radius:50%;background:#cfc2a6;opacity:0}
+.moving .smoke{animation:puff 1.4s ease-out infinite}
+.moving .smoke:nth-child(2){animation-delay:.45s}.moving .smoke:nth-child(3){animation-delay:.9s}
+@keyframes puff{0%{opacity:.55;transform:translate(0,0) scale(.6)}100%{opacity:0;transform:translate(-34px,-30px) scale(2.2)}}
+.wait-note{font:italic 17px var(--serif);color:#cfc2a6;padding:6px 0 26px;min-height:34px}
+
+.dispatches{display:grid;grid-template-columns:repeat(2,1fr);gap:0;border-top:1px solid #4a4136}
+.disp{padding:22px 26px 24px;border-bottom:1px solid #4a4136;opacity:0;transform:translateY(8px);transition:opacity .4s, transform .4s}
+.disp:nth-child(odd){border-right:1px solid #4a4136}
+.disp.show{opacity:1;transform:none}
+.disp .dno{font:600 12px var(--mono);letter-spacing:.12em;color:var(--yellow)}
+.disp h5{margin:4px 0 8px;font:700 25px/1.05 var(--bodoni);color:var(--paper)}
+.disp p{margin:0 0 6px;font-size:16.5px;color:#e6dac0}
+.disp .mono{font-size:11.5px;line-height:1.6}
+.disp ul{margin:6px 0 0;padding-left:18px;font-size:15.5px;color:#e6dac0}
+.disp .stamp{float:right;transform:rotate(6deg);border:2px solid var(--yellow);color:var(--yellow);font:800 13px var(--display);letter-spacing:.14em;padding:3px 8px;text-transform:uppercase}
+.disp .stamp.red{border-color:#e7765f;color:#e7765f}
+.gauge{display:flex;align-items:baseline;gap:10px;margin:4px 0 8px}
+.gauge b{font:800 54px/.9 var(--bodoni);color:var(--yellow)}
+.bar{height:8px;background:#3a332b;position:relative;margin:4px 0 12px}
+.bar i{position:absolute;left:0;top:0;bottom:0;background:var(--yellow)}
+.bar s{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--paper);text-decoration:none}
+
+/* terminus */
+#terminus{display:none;background:var(--paper)}
+#terminus.on{display:block}
+.term{display:grid;grid-template-columns:1.35fr 1fr;gap:44px;align-items:start}
+.letter{background:var(--card);border:1px solid var(--ink);padding:34px 38px 30px;position:relative;filter:drop-shadow(4px 5px 0 rgba(27,24,20,.85))}
+.letter .env{display:grid;grid-template-columns:80px 1fr;gap:4px 10px;font:13px var(--mono);border-bottom:3px double var(--ink);padding-bottom:12px;margin-bottom:18px}
+.letter .env span{color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.letter .body{white-space:pre-wrap;font:19px/1.6 var(--serif)}
+.postmark{position:absolute;right:26px;top:22px;width:108px;height:108px;border-radius:50%;border:3px double var(--red);color:var(--red);display:grid;place-items:center;text-align:center;transform:rotate(-14deg);font:800 15px/1.05 var(--display);letter-spacing:.1em;text-transform:uppercase;opacity:.85}
+.postmark.draft{border-color:var(--green);color:var(--green)}
+.log{border-top:3px solid var(--ink)}
+.log h4{font:900 30px var(--display);text-transform:uppercase;margin:12px 0 4px}
+.log table{width:100%;border-collapse:collapse;font-size:14.5px}
+.log td{padding:8px 6px;border-top:1px solid rgba(27,24,20,.3);vertical-align:top}
+.log td:first-child{font:600 11.5px var(--mono);white-space:nowrap;color:var(--red);width:84px}
+.log td:nth-child(2){font:600 12px var(--mono);white-space:nowrap}
+.term-actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:22px}
+
+/* notes / faq */
+.notes{display:grid;grid-template-columns:repeat(3,1fr);border-top:3px solid var(--ink)}
+.note{padding:20px 22px 22px;border-right:1px solid var(--ink)}
+.note:last-child{border-right:0}
+.note h4{margin:0 0 8px;font:700 23px/1.1 var(--bodoni)}
+.note p{margin:0;font-size:16.5px}
+
+/* footer */
+footer{background:var(--ink);color:var(--paper);padding:48px 0 26px}
+.f-name{font:800 clamp(44px,7vw,100px)/.9 var(--bodoni);letter-spacing:-.02em;border-bottom:1px solid #4a4136;padding-bottom:22px}
+.f-name i{font-weight:500;color:var(--yellow)}
+.f-grid{display:grid;grid-template-columns:1.4fr 1fr 1fr 1fr;gap:30px;padding:26px 0;border-bottom:1px solid #4a4136}
+.f-grid h6{margin:0 0 10px;font:700 15px var(--display);letter-spacing:.18em;text-transform:uppercase;color:var(--yellow)}
+.f-grid p,.f-grid li{font-size:15.5px;color:#d9ccb2;margin:0 0 6px}
+.f-grid ul{list-style:none;margin:0;padding:0}
+.f-grid a{text-decoration:none;border-bottom:1px solid #6b5f4d}
+.f-grid a:hover{color:var(--yellow)}
+.f-base{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:16px;color:#9c8f77}
+
+/* responsive */
+@media (max-width:980px){
+  .hero,.booth,.term{grid-template-columns:1fr}
+  .hero .lede{border-right:0;padding-right:0}
+  .board{padding:0 0 32px}
+  .timetable{grid-template-columns:1fr 1fr}
+  .ledger{grid-template-columns:1fr}.ledger > div + div{border-left:0;border-top:2px solid var(--ink)}
+  .notes{grid-template-columns:1fr}.note{border-right:0;border-bottom:1px solid var(--ink)}
+  .f-grid{grid-template-columns:1fr 1fr}
+  .dispatches{grid-template-columns:1fr}.disp:nth-child(odd){border-right:0}
+  .sec-head{grid-template-columns:80px 1fr}.sec-head .mono{display:none}.sec-no{font-size:66px}
+}
+@media (max-width:680px){
+  body{font-size:17px}
+  nav.sections a{padding:9px 10px;font-size:12.5px;letter-spacing:.08em}
+  .stops,.rstops{grid-template-columns:repeat(7,1fr)}
+  .stop .sub{display:none}.stop .nm,.rs .rn{font-size:11px;letter-spacing:.02em}
+  .dot{width:40px;height:40px;font-size:17px;border-width:4px}.route-line{top:18px}
+  .timetable{grid-template-columns:1fr}.tt.wide{grid-column:auto}
+  .ticket{grid-template-columns:1fr;transform:none}.t-stub{display:none}.ticket::before,.ticket::after{display:none}
+  .t-main{border-right:2px solid var(--ink)}
+  .cls{grid-template-columns:1fr}.cls label{border-right:0;border-bottom:1px solid var(--ink)}
+  .loco{width:70px}.rails{top:84px}
+  .f-grid{grid-template-columns:1fr}
+  .letter{padding:26px 20px}.postmark{width:78px;height:78px;font-size:11px;right:12px;top:12px}
+}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 </style>
 </head>
 <body>
-<div class="wrap">
-  <h1>Sprinto Outbound Agent</h1>
-  <p class="sub">Enter some domains. Seven agents scrape each site, extract the facts, qualify it against Sprinto's ICP (fetching extra pages when needed), find a contact with Hunter.io, work out two pain points, write a personalised email and send it through Gmail. Every email goes to our own inbox.</p>
 
-  <div class="card">
-    <label for="domains">Domains (one per line)</label>
-    <textarea id="domains">revspot.ai</textarea>
-    <div class="row" style="margin-top:10px">
-      <label><input type="checkbox" id="dry" checked> Dry run (draft only, don't send)</label>
-      <input type="password" id="pass" placeholder="Passcode" style="display:none">
-      <button id="go">Run pipeline</button>
-      <span id="health" class="mut"></span>
+<header class="wrap">
+  <div class="topline mono"><span>Vol. I · No. 2</span><span id="today">Bengaluru</span><span>Case 02 · Cold outreach, at scale</span></div>
+  <div class="nameplate">
+    <h1>The Outbound <i>Express</i></h1>
+    <div class="tag">Seven agents on one line, from a company's homepage to a cold email in your inbox.</div>
+  </div>
+  <nav class="sections" aria-label="Sections">
+    <a href="#route">The route</a><a href="#ledger">Does &amp; doesn't</a><a href="#booth">Ticket booth</a><a href="#notes">Notes</a>
+  </nav>
+</header>
+
+<main>
+<div class="wrap">
+  <div class="hero">
+    <div class="lede">
+      <div class="kicker">Now boarding · Platform 7</div>
+      <h2>Give it a domain. <em>Get back</em> an email worth answering.</h2>
+      <p class="dropcap">Sprinto's Growth Lead spends 15 to 20 minutes researching each prospect by hand, and by the end of the list the emails get tired. This line does the research for her. You punch a ticket with one company's web address, and seven agents ride it in order: they read the site, decide whether the company needs SOC&nbsp;2 or ISO&nbsp;27001 right now, find the person who'd own that problem, and write to them.</p>
+      <p>Every stop writes down why it decided what it did. At the end you get the email and the full log, so you can defend each call: why this company, why this person, why these words.</p>
+      <div class="ctas">
+        <a class="btn" href="#booth">Buy a ticket</a>
+        <button class="btn ghost" type="button" id="trialTop">Take the trial run</button>
+        <span class="aside-note">The trial uses a made-up company. Nothing is sent.</span>
+      </div>
+    </div>
+    <div class="board" aria-label="Departures board">
+      <div class="board-in">
+        <div class="board-head"><b>DEPARTURES</b><span class="mono" id="clock">--:--</span></div>
+        <table>
+          <thead><tr><th>Stop</th><th>Agent</th><th>Does</th></tr></thead>
+          <tbody id="boardRows"></tbody>
+        </table>
+        <div class="foot mono">One ticket = one company = at most one email</div>
+      </div>
+      <div class="facts">
+        <div><b>7</b><span>stops, run in order</span></div>
+        <div><b>55</b><span>points to pass the qualifier</span></div>
+        <div><b>4</b><span>extra pages, at most, per ride</span></div>
+        <div><b>0</b><span>emails sent to prospects</span></div>
+      </div>
+      <blockquote class="pull">“No pass mark, no contact, no email.”<cite>House rule on this line</cite></blockquote>
     </div>
   </div>
-  <div id="out"></div>
 </div>
+
+<section id="route">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">01</div>
+      <div><h3>The route</h3><p>Seven stops. The third one can loop: if the homepage doesn't say enough, the qualifier goes back for up to four more pages before it rules.</p></div>
+      <div class="mono">Line map · not to scale</div>
+    </div>
+    <div class="route" aria-hidden="true">
+      <div class="route-line"></div>
+      <div class="stops" id="routeStops"></div>
+    </div>
+    <div class="timetable">
+      <div class="tt"><div class="mono">Stop 1 · Scraper</div><h4>Read the site</h4><p>Fetches the homepage. If it comes back thin (a JavaScript site under 200 words), it switches to a headless reader.</p><div class="io">In: domain → Out: clean text, badges, links</div></div>
+      <div class="tt"><div class="mono">Stop 2 · Extractor</div><h4>Pull the facts</h4><p>Turns the raw text into fields: what they sell, who buys it, what data they hold, what certifications they claim.</p><div class="io">In: text → Out: company record</div></div>
+      <div class="tt wide"><div class="mono">Stop 3 · Qualifier · the loop</div><h4>Does Sprinto fit, right now?</h4><p>The model reads the evidence and may ask for one more page at a time: <i>/security</i>, the trust subdomain, <i>/careers</i>, <i>/pricing</i>. The code, not the model, holds the scoring weights, the 55-point pass mark and the four-fetch cap. A hard disqualifier (not SaaS, already fully certified, too big) ends the ride early.</p><div class="io">In: record + pages → Out: score /100, signals, verdict</div></div>
+      <div class="tt"><div class="mono">Stop 4 · Contact finder</div><h4>Who owns the problem</h4><p>Hunter.io lists people at the domain. Under 50 staff, the CTO comes first; above 200, the CISO or head of security.</p><div class="io">In: domain, size → Out: one named person</div></div>
+      <div class="tt"><div class="mono">Stop 5 · Pain points</div><h4>Two, with proof</h4><p>Names the two compliance headaches this person most likely has, each tied to something on their own site.</p><div class="io">In: person + evidence → Out: 2 pains</div></div>
+      <div class="tt"><div class="mono">Stop 6 · Writer</div><h4>80 to 130 words</h4><p>Opens with their first name and a specific fact, makes one point, asks for 15 minutes. A checker rejects filler and placeholders, and allows one rewrite.</p><div class="io">In: pains + hook → Out: subject, body</div></div>
+      <div class="tt"><div class="mono">Stop 7 · Sender</div><h4>To your inbox only</h4><p>Gmail sends it to the address set on the server, never to the prospect. The intended recipient is noted at the bottom.</p><div class="io">In: email → Out: sent / draft</div></div>
+    </div>
+  </div>
+</section>
+
+<section id="ledger">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">02</div>
+      <div><h3>What it does, and what it won't</h3><p>A short contract. If the line can't do something properly, it stops and says so, rather than guessing.</p></div>
+      <div class="mono">Terms of carriage</div>
+    </div>
+    <div class="ledger">
+      <div>
+        <h4><span class="mark">✓</span>It does</h4>
+        <ol>
+          <li><span>Reads only <b>public pages</b> on the company's own domain.</span></li>
+          <li><span>Scores the company against a <b>written rubric</b> built from Sprinto's own customers and pricing tiers.</span></li>
+          <li><span>Picks <b>one named contact</b> and says why that title, at that company size.</span></li>
+          <li><span>Writes a short email with <b>one hook and one ask</b>.</span></li>
+          <li><span>Logs <b>every decision</b> with its evidence, so a human can check it.</span></li>
+        </ol>
+      </div>
+      <div>
+        <h4><span class="mark">✕</span>It won't</h4>
+        <ol>
+          <li><span><b>Email the prospect.</b> Every message goes to our own inbox; a person decides what goes out.</span></li>
+          <li><span><b>Guess an email address.</b> If no contact is found, the ride stops for manual review.</span></li>
+          <li><span><b>Keep searching forever.</b> Four extra pages, then it rules with what it has.</span></li>
+          <li><span><b>Write to a company that failed qualification.</b> No pass mark, no email.</span></li>
+          <li><span><b>Scrape LinkedIn</b> or anything behind a login.</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="booth">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">03</div>
+      <div><h3>Ticket booth</h3><p>Fill in two lines and choose a class. A live ride takes about one to two minutes.</p></div>
+      <div class="mono" id="healthTag">Checking the line…</div>
+    </div>
+    <div class="booth">
+      <div class="booth-notes">
+        <p><b>Destination</b> is the company's web address, like <i>revspot.ai</i>. No https, no paths.</p>
+        <p><b>Passenger</b> is your name. It signs the email.</p>
+        <p><b>Class</b> decides how far the ride goes. <i>Trial</i> runs on a made-up company in your browser and costs nothing. <i>Draft</i> runs all seven stops for real but holds the email. <i>Live</i> sends it to the inbox on file.</p>
+        <div class="rule-box"><span class="mono" style="color:var(--red)">Conductor's note</span><br>Live and draft rides use a real contact search. The free Hunter plan allows 25 a month, so save them for companies you mean.</div>
+      </div>
+
+      <form class="ticket" id="ticket" novalidate>
+        <div class="t-main">
+          <div class="t-top">
+            <div class="co">Outbound Express<small>Single, one company</small></div>
+            <div class="t-no">No. <span id="tno">000000</span><br><span id="tdate"></span></div>
+          </div>
+          <div class="field" id="f-dom">
+            <label for="domain">Destination <span>required</span></label>
+            <input id="domain" name="domain" autocomplete="off" spellcheck="false" placeholder="company.com">
+            <div class="err">Enter one domain, like revspot.ai</div>
+          </div>
+          <div class="field" id="f-name">
+            <label for="pname">Passenger <span>required</span></label>
+            <input id="pname" name="pname" autocomplete="name" placeholder="Your name">
+            <div class="err">Your name signs the email</div>
+          </div>
+          <div class="field" id="f-pass" style="display:none">
+            <label for="pass">Boarding code <span>required</span></label>
+            <input id="pass" name="pass" type="password" placeholder="••••">
+            <div class="hint">This line is locked. Ask whoever runs it for the code.</div>
+          </div>
+          <div class="mono" style="color:var(--ink-2);margin-bottom:6px">Class</div>
+          <div class="cls" role="radiogroup">
+            <label><input type="radio" name="cls" value="trial" checked><b>Trial</b><small>Dummy company. Free.</small></label>
+            <label><input type="radio" name="cls" value="draft"><b>Draft</b><small>Real ride, email held.</small></label>
+            <label><input type="radio" name="cls" value="live"><b>Live</b><small>Real ride, email sent to us.</small></label>
+          </div>
+          <button class="btn punch" type="submit" id="punch">Punch ticket &amp; depart</button>
+          <div class="status-line" id="tstatus"></div>
+        </div>
+        <div class="t-stub" aria-hidden="true">
+          <div><div class="mono">Admit</div><div class="admit">One</div></div>
+          <div class="seat">CAR 7<br>SEAT <span id="seat">14</span></div>
+          <div class="barcode"></div>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section id="ride" aria-live="polite">
+  <div class="wrap">
+    <div class="ride-head">
+      <h3 id="rideTitle">Now leaving <em>for</em> —</h3>
+      <div class="ride-meta" id="rideMeta"></div>
+    </div>
+    <div class="track-wrap">
+      <div class="loco" id="loco" aria-hidden="true">
+        <span class="smoke"></span><span class="smoke"></span><span class="smoke"></span>
+        <svg viewBox="0 0 120 52"><g fill="#f3cf3e" stroke="#141210" stroke-width="2"><rect x="30" y="14" width="58" height="24"/><rect x="74" y="4" width="24" height="34"/><rect x="16" y="6" width="9" height="12"/><path d="M6 38h104v6H6z"/><path d="M8 38 L0 46 H14z"/></g><g fill="#141210"><circle cx="34" cy="45" r="6"/><circle cx="58" cy="45" r="6"/><circle cx="86" cy="45" r="7"/><rect x="79" y="9" width="14" height="10" fill="#efe6d2"/></g><text x="36" y="31" font-family="IBM Plex Mono" font-size="10" font-weight="600" fill="#141210">EXP 7</text></svg>
+      </div>
+      <div class="rails"></div>
+      <div class="rstops" id="rideStops"></div>
+    </div>
+    <div class="wait-note" id="waitNote"></div>
+    <div class="dispatches" id="dispatches"></div>
+  </div>
+</section>
+
+<section id="terminus">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no" style="font-style:italic">fin.</div>
+      <div><h3 id="termTitle">Terminus</h3><p id="termSub"></p></div>
+      <div class="mono">End of the line</div>
+    </div>
+    <div class="term">
+      <div>
+        <div class="letter" id="letter"></div>
+        <div class="term-actions">
+          <button class="btn" type="button" id="again">Book another ride</button>
+          <button class="btn ghost" type="button" id="copy">Copy the email</button>
+        </div>
+      </div>
+      <div class="log">
+        <h4>Conductor's log</h4>
+        <div class="mono" style="color:var(--ink-2)">Every decision, in order</div>
+        <table><tbody id="logRows"></tbody></table>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="notes">
+  <div class="wrap">
+    <div class="sec-head">
+      <div class="sec-no">04</div>
+      <div><h3>Notes from the conductor</h3><p>Things people ask before their first ride.</p></div>
+      <div class="mono">FAQ</div>
+    </div>
+    <div class="notes">
+      <div class="note"><h4>Why did my ride stop at stop 3?</h4><p>The company scored under 55, or hit a disqualifier. That's the line working. The log says which signals counted and which didn't.</p></div>
+      <div class="note"><h4>What's "manual review"?</h4><p>The score was close (40 to 54) with open questions, or no contact turned up. A person looks at it. Nothing is sent until they do.</p></div>
+      <div class="note"><h4>Is the email sent to the prospect?</h4><p>No. It lands in the inbox set on the server, with the intended recipient noted at the bottom. Sending to real people is a human's call.</p></div>
+      <div class="note"><h4>How does it pick the person?</h4><p>By company size. Founders and CTOs own compliance in small teams; security and GRC leads take over as companies grow.</p></div>
+      <div class="note"><h4>How sure is the score?</h4><p>As sure as the website. If headcount or funding isn't public, those signals stay blank and don't count. Close calls go to a human.</p></div>
+      <div class="note"><h4>Where does the data come from?</h4><p>The company's own public pages, Hunter.io for contacts, and Gemini to read and write. Nothing is stored after the ride.</p></div>
+    </div>
+  </div>
+</section>
+</main>
+
+<footer>
+  <div class="wrap">
+    <div class="f-name">The Outbound <i>Express</i></div>
+    <div class="f-grid">
+      <div>
+        <h6>About this line</h6>
+        <p>A student build for MESA PGP Cohort 4, Term 2, Case 02: "Cold Outreach, at Scale". It is not made by, affiliated with, or endorsed by Sprinto.</p>
+      </div>
+      <div>
+        <h6>The stops</h6>
+        <ul><li>1 Scraper</li><li>2 Extractor</li><li>3 Qualifier</li><li>4 Contact finder</li><li>5 Pain points</li><li>6 Writer</li><li>7 Sender</li></ul>
+      </div>
+      <div>
+        <h6>Rolling stock</h6>
+        <ul><li>Gemini (reading &amp; writing)</li><li>Hunter.io (contacts)</li><li>Jina Reader (JS sites)</li><li>Gmail SMTP (sending)</li><li>Flask on Vercel</li></ul>
+      </div>
+      <div>
+        <h6>On this page</h6>
+        <ul><li><a href="#route">The route</a></li><li><a href="#ledger">Does &amp; doesn't</a></li><li><a href="#booth">Ticket booth</a></li><li><a href="#notes">Notes</a></li><li><a href="/api/health">Line status (JSON)</a></li></ul>
+      </div>
+    </div>
+    <div class="f-base mono"><span>Built by Vansh Manglani · Mesa School of Business</span><span>Set in Bodoni Moda, Big Shoulders &amp; Newsreader</span><span>© 2026</span></div>
+  </div>
+</footer>
+
 <script>
+(() => {
 const $ = s => document.querySelector(s);
-const STEPS = ["1 Scrape","2 Extract","3 Qualify","4 PoC","5 Pains","6 Write","7 Send"];
-const esc = s => String(s ?? "").replace(/[&<>]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const esc = s => String(s ?? "").replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const STOPS = [
+  {k:"1-scrape",  n:"Scrape",   a:"Scraper",   d:"Reads the site"},
+  {k:"2-extract", n:"Extract",  a:"Extractor", d:"Pulls the facts"},
+  {k:"3-qualify", n:"Qualify",  a:"Qualifier", d:"Scores the fit"},
+  {k:"4-poc",     n:"Contact",  a:"Finder",    d:"Names one person"},
+  {k:"5-pain",    n:"Pains",    a:"Analyst",   d:"Two, with proof"},
+  {k:"6-write",   n:"Write",    a:"Writer",    d:"The email"},
+  {k:"7-send",    n:"Send",     a:"Sender",    d:"To our inbox"},
+];
+const LABELS = {audit_in_progress:"Audit already in progress",no_cert_sells_enterprise:"No certification, sells to enterprise",only_one_framework:"Holds only one framework",badges_unverified:"Badges with no trust page",enterprise_tier_or_sso:"Enterprise tier or SSO",enterprise_customers:"Named enterprise customers",sensitive_data:"Handles sensitive data",security_questionnaires:"Mentions security questionnaires",hiring_security_devops:"Hiring security or DevOps",recent_series_a_b:"Recent Series A or B",sells_us_eu:"Sells into the US or EU",size_20_500:"20 to 500 employees",uses_competitor_grc:"Already on a rival GRC tool",soc2_type2_and_iso:"Already holds SOC 2 Type II and ISO",not_b2b_saas:"Not B2B SaaS",too_big:"Too big",mature_trust_center:"Mature trust center",pre_product:"Pre-product",is_compliance_vendor:"Is a compliance vendor"};
+const label = s => { const m = String(s).match(/^(\w+)\s*(\(([-+]\d+)\))?/); return m ? (LABELS[m[1]]||m[1].replace(/_/g," ")) + (m[3]?` ${m[3]}`:"") : s; };
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const sleep = ms => new Promise(r => setTimeout(r, reduce ? 0 : ms));
 
-fetch("/api/health").then(r=>r.json()).then(h=>{
-  $("#health").textContent = h.ok ? "● All keys configured" : "● Missing keys: " + Object.entries(h.keys_configured).filter(([k,v])=>!v).map(([k])=>k).join(", ");
-  $("#health").style.color = h.ok ? "var(--ok)" : "var(--bad)";
-  if (h.passcode_required) $("#pass").style.display = "";
-}).catch(()=>{});
-
-function stepState(d){
-  const st = Array(7).fill("");
-  const has = s => d.decisions.some(x => x.step.startsWith(s));
-  ["1-","2-","3-","4-","5-","6-","7-"].forEach((p,i)=>{ if (has(p)) st[i]="done"; });
-  const q = d.qualification?.verdict;
-  if (q && q!=="qualified") st[2]="stop";
-  if (d.status==="manual_review" && !d.poc?.email) st[3]="stop";
-  if (d.send_status==="failed") st[6]="err";
-  if (d.status==="error") { const i = st.lastIndexOf("done"); st[Math.min(i+1,6)]="err"; }
-  return st;
-}
-
-function render(d, el){
-  const q = d.qualification || {}, p = d.poc || {}, e = d.email || {};
-  const st = stepState(d);
-  el.innerHTML = `
-    <div class="head"><div><b style="font-size:18px">${esc(d.company?.name || d.domain)}</b> <span class="mut">${esc(d.domain)}</span><br>
-      <span class="mut">${esc(d.company?.one_liner || "")}</span></div>
-      <div style="text-align:right"><span class="pill ${esc(q.verdict||d.status)}">${esc(q.verdict||d.status)}</span>
-      ${q.score!==undefined?`<div class="score">${q.score}<span class="mut" style="font-size:14px">/100 · ${esc(q.tier)}</span></div>`:""}</div></div>
-    <div class="steps">${STEPS.map((s,i)=>`<div class="step ${st[i]}">${s}</div>`).join("")}</div>
-    ${q.signals_hit?`<h3>Why it qualified (or didn't)</h3><ul>${q.signals_hit.map(s=>`<li>${esc(s)}</li>`).join("")}${(q.disqualifiers||[]).map(s=>`<li style="color:var(--bad)">Disqualifier: ${esc(s)}</li>`).join("")}</ul><p class="mut">${esc(q.summary)} · extra pages fetched: ${q.fetches_used}/4</p>`:""}
-    ${p.email?`<h3>Why this person</h3><p><b>${esc(p.first_name)} ${esc(p.last_name||"")}</b>, ${esc(p.position||"")} <span class="mut">(${esc(p.email)}, Hunter confidence ${p.confidence}%, size bucket ${esc(p.size_bucket)})</span><br><span class="mut">Other candidates: ${esc((p.alternatives||[]).join(" · ")||"none")}</span></p>`:""}
-    ${d.pain_points?.length?`<h3>Two pain points</h3><ul>${d.pain_points.map(x=>`<li><b>${esc(x.pain)}</b> <span class="mut">Evidence: ${esc(x.evidence)}</span></li>`).join("")}</ul>`:""}
-    ${e.body?`<h3>Email ${d.send_status==="sent"?"✓ sent":"("+esc(d.send_status)+")"}</h3><pre><b>Subject: ${esc(e.subject)}</b>\n\n${esc(e.body)}</pre><p class="mut">Hook: ${esc(e.hook_used)}</p>`:""}
-    <details style="margin-top:10px"><summary>Full decision trail (${d.decisions.length} steps)</summary><ul>${d.decisions.map(x=>`<li><b>${esc(x.step)}</b> → <code>${esc(x.decision)}</code> <span class="mut">${esc(x.why)}</span></li>`).join("")}</ul></details>`;
-}
-
-$("#go").onclick = async () => {
-  const domains = $("#domains").value.split(/\s+/).map(s=>s.trim()).filter(Boolean);
-  if (!domains.length) return;
-  $("#go").disabled = true; $("#out").innerHTML = "";
-  for (const domain of domains){
-    const el = document.createElement("div"); el.className="card";
-    el.innerHTML = `<b>${esc(domain)}</b> <span class="mut">running all seven agents… (about 30–90s)</span>`;
-    $("#out").appendChild(el);
-    try{
-      const r = await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},
-        body:JSON.stringify({domain, dry_run:$("#dry").checked, passcode:$("#pass").value})});
-      const d = await r.json();
-      if (!r.ok) { el.innerHTML = `<b>${esc(domain)}</b> <span style="color:var(--bad)">${esc(d.error||r.status)}</span>`; continue; }
-      render(d, el);
-    }catch(err){ el.innerHTML = `<b>${esc(domain)}</b> <span style="color:var(--bad)">Request failed or timed out: ${esc(err)}</span>`; }
-  }
-  $("#go").disabled = false;
+// ---------- static furniture ----------
+const now = new Date();
+$("#today").textContent = now.toLocaleDateString("en-IN",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+const tick = () => { $("#clock").textContent = new Date().toLocaleTimeString("en-IN",{hour:"2-digit",minute:"2-digit",hour12:false}); };
+tick(); setInterval(tick, 15000);
+$("#boardRows").innerHTML = STOPS.map((s,i)=>`<tr><td><span class="flap">${i+1}</span></td><td>${s.a.toUpperCase().split("").map(c=>`<span class="flap">${c}</span>`).join("")}</td><td class="${i===2?"st-on":""}">${esc(s.d)}</td></tr>`).join("");
+$("#routeStops").innerHTML = STOPS.map((s,i)=>`<div class="stop"><div class="dot">${i+1}</div><div class="nm">${s.n}</div><div class="sub">${esc(s.d)}</div></div>`).join("");
+$("#rideStops").innerHTML = STOPS.map((s,i)=>`<div class="rs" id="rs${i}"><div class="lamp"></div><div class="rn">${s.n}</div><div class="rt" id="rt${i}">—</div></div>`).join("");
+const newTicket = () => {
+  $("#tno").textContent = String(Math.floor(100000 + Math.random()*899999));
+  $("#seat").textContent = String(1 + Math.floor(Math.random()*40));
+  $("#tdate").textContent = new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short",year:"numeric"}).toUpperCase();
 };
+newTicket();
+
+let health = null;
+fetch("/api/health").then(r=>r.json()).then(h=>{
+  health = h;
+  const tag = $("#healthTag");
+  if (h.ok) { tag.innerHTML = '<span class="ok">● Line open</span>'; }
+  else { tag.innerHTML = '<span class="bad-t">● Live rides closed</span>'; }
+  if (h.passcode_required) $("#f-pass").style.display = "";
+}).catch(()=>{ $("#healthTag").innerHTML = '<span class="bad-t">● Status unknown</span>'; });
+
+// ---------- dummy data for the trial ----------
+const DUMMY = {
+  domain:"ledgerlight.example",
+  company:{name:"Ledgerlight", one_liner:"Spend-approval software for mid-size finance teams (a made-up company)."},
+  qualification:{verdict:"qualified", score:80, tier:"strong", fetches_used:2,
+    signals_hit:["audit_in_progress (+25)","enterprise_tier_or_sso (+10)","enterprise_customers (+10)","sensitive_data (+10)","recent_series_a_b (+10)","hiring_security_devops (+10)","size_20_500 (+5)"],
+    disqualifiers:[], summary:"Sells to enterprise finance teams, says SOC 2 Type I is 'in progress' on its security page, and is hiring a DevOps lead."},
+  poc:{first_name:"Mira", last_name:"Kapoor", position:"Co-founder & CTO", email:"mira@ledgerlight.example", confidence:94, size_bucket:"small",
+    alternatives:["Arjun Rao, VP Engineering","Leela Iyer, Head of Finance"]},
+  pain_points:[
+    {pain:"Enterprise deals stall in security review while SOC 2 is still 'in progress'.", evidence:"/security: 'SOC 2 Type I audit in progress, expected Q1'."},
+    {pain:"The CTO is collecting audit evidence by hand while hiring the person who'd own it.", evidence:"/careers: 'DevOps Lead, own our compliance tooling'."}],
+  email:{subject:"ledgerlight's soc 2, before Q1",
+    body:"Hi Mira,\n\nYour security page says the SOC 2 Type I audit lands in Q1, and the DevOps Lead you're hiring will own compliance tooling. Until that hire starts, I'd guess the evidence collection sits with you.\n\nSprinto connects to your cloud, HR and code tools and collects that evidence on its own, so most teams reach audit-ready in a few weeks instead of a quarter. It also keeps a trust page current for the finance buyers who send questionnaires.\n\nWorth 15 minutes next week to see if it shortens your Q1 timeline?\n\n{SENDER}\nSprinto",
+    hook_used:"Their /security page names a Q1 date for SOC 2 Type I."},
+  send_status:"dry_run", status:"done",
+  decisions:[
+    {step:"1-scrape",decision:"ok",why:"Homepage 1,142 words via HTTP; 9 candidate internal links."},
+    {step:"2-extract",decision:"ok",why:"Ledgerlight: spend-approval software for mid-size finance teams."},
+    {step:"3-qualify",decision:"fetch /security",why:"Homepage mentions 'bank-grade security' but no certification. Check the security page."},
+    {step:"3-qualify",decision:"fetch /careers",why:"Need headcount and hiring signals."},
+    {step:"3-qualify",decision:"qualified",why:"Score 80/100 (strong). Audit in progress, enterprise tier, Series A, DevOps hire. Fetches 2/4."},
+    {step:"4-poc",decision:"selected",why:"Size bucket small, so the CTO comes first. Mira Kapoor, Co-founder & CTO, confidence 94%."},
+    {step:"5-pain",decision:"ok",why:"Security reviews stall deals | CTO collecting evidence by hand."},
+    {step:"6-write",decision:"ok",why:"Hook: Q1 audit date on /security. Self-check passed, 104 words."},
+    {step:"7-send",decision:"dry_run",why:"Trial ride. Nothing sent."}]
+};
+
+// ---------- ride rendering ----------
+const locoTo = i => { $("#loco").style.left = `${(100/14)*(2*i+1)}%`; };
+const lamp = (i, cls) => { const el = $("#rs"+i); el.classList.remove("now","arrived","halt"); if (cls) el.classList.add(cls); };
+const stamp = (t, red) => `<span class="stamp ${red?"red":""}">${esc(t)}</span>`;
+
+function dispatchFor(i, d){
+  const q = d.qualification||{}, p = d.poc||{}, e = d.email||{};
+  const dec = (d.decisions||[]).filter(x=>x.step.startsWith(STOPS[i].k));
+  const last = dec[dec.length-1];
+  let html = `<div class="dno">STOP ${i+1} · ${STOPS[i].a.toUpperCase()}</div>`;
+  if (i===0) html += `${stamp("Arrived")}<h5>Read ${esc(d.domain)}</h5><p>${esc(last?.why||"")}</p>`;
+  if (i===1) html += `${stamp("Arrived")}<h5>${esc(d.company?.name||d.domain)}</h5><p>${esc(d.company?.one_liner||last?.why||"")}</p>`;
+  if (i===2) {
+    const pass = q.verdict==="qualified";
+    const fetches = dec.filter(x=>x.decision.startsWith("fetch")).map(x=>x.decision.replace("fetch ",""));
+    html += `${stamp(q.verdict==="qualified"?"Passed":q.verdict==="manual_review"?"Held":"Turned back", !pass)}<h5>Fit score</h5>
+      <div class="gauge"><b>${q.score??"—"}</b><span class="mono">/100 · ${esc(q.tier||"")} · pass mark 55</span></div>
+      <div class="bar"><i style="width:${Math.min(100,q.score||0)}%"></i><s style="left:55%"></s></div>
+      <ul>${(q.signals_hit||[]).map(s=>`<li>${esc(label(s))}</li>`).join("")}${(q.disqualifiers||[]).map(s=>`<li>Disqualifier: ${esc(label(s))}</li>`).join("")}</ul>
+      ${fetches.length?`<p class="mono" style="margin-top:10px;color:#cfc2a6">Went back for: ${fetches.map(esc).join(" · ")}</p>`:""}`;
+  }
+  if (i===3) {
+    if (p.first_name) html += `${stamp("Found")}<h5>${esc(p.first_name)} ${esc(p.last_name||"")}</h5><p>${esc(p.position||"")}${p.confidence?` · Hunter confidence ${p.confidence}%`:""}</p><p>${esc(last?.why||"")}</p>${(p.alternatives||[]).length?`<p class="mono" style="color:#cfc2a6">Also considered: ${p.alternatives.map(esc).join(" · ")}</p>`:""}`;
+    else html += `${stamp("Halted",true)}<h5>No contact found</h5><p>${esc(last?.why||"")}</p>`;
+  }
+  if (i===4) html += `${stamp("Arrived")}<h5>Two pain points</h5><ul>${(d.pain_points||[]).map(x=>`<li><b>${esc(x.pain)}</b><br><span style="color:#cfc2a6">${esc(x.evidence)}</span></li>`).join("")}</ul>`;
+  if (i===5) html += `${stamp("Drafted")}<h5>“${esc(e.subject)}”</h5><p>${esc(e.hook_used||"")}</p>`;
+  if (i===6) html += `${stamp(d.send_status==="sent"?"Sent":d.send_status==="failed"?"Failed":"Held", d.send_status==="failed")}<h5>${d.send_status==="sent"?"In the inbox":d.send_status==="failed"?"Didn't send":"Held as a draft"}</h5><p>${esc(last?.why||"")}</p>`;
+  return html;
+}
+
+function reachedIndex(d){
+  let r = -1;
+  STOPS.forEach((s,i)=>{ if ((d.decisions||[]).some(x=>x.step.startsWith(s.k))) r = i; });
+  if (d.qualification?.verdict && d.qualification.verdict!=="qualified" && !d.poc?.first_name) r = Math.min(r,2);
+  return r;
+}
+
+async function playRide(d, perStop){
+  const reach = reachedIndex(d);
+  const box = $("#dispatches");
+  for (let i=0;i<=reach;i++){
+    lamp(i,"now"); locoTo(i); $("#loco").classList.add("moving");
+    await sleep(perStop);
+    const halted = (i===2 && d.qualification?.verdict!=="qualified" && !d.poc?.first_name) || (i===3 && !d.poc?.first_name) || (i===6 && d.send_status==="failed");
+    lamp(i, halted ? "halt" : "arrived");
+    $("#rt"+i).textContent = halted ? "halted" : "arrived";
+    const el = document.createElement("div"); el.className="disp"; el.innerHTML = dispatchFor(i,d);
+    box.appendChild(el); requestAnimationFrame(()=>el.classList.add("show"));
+    if (halted) break;
+  }
+  $("#loco").classList.remove("moving");
+}
+
+function showTerminus(d, passenger){
+  const e = d.email||{}, p = d.poc||{}, q = d.qualification||{};
+  const reached = !!e.body;
+  $("#termTitle").textContent = reached ? "Terminus" : "Ride ended early";
+  $("#termSub").textContent = reached
+    ? (d.send_status==="sent" ? "Delivered to the inbox on file. The intended recipient is noted at the bottom of the email." : "Held as a draft. Nothing was sent.")
+    : (q.verdict ? `Stopped at the qualifier with a score of ${q.score}. See the log for why.` : "The line stopped before an email was written. See the log.");
+  const body = (e.body||"").replace("{SENDER}", passenger);
+  $("#letter").innerHTML = reached ? `
+    <div class="postmark ${d.send_status==="sent"?"":"draft"}">${d.send_status==="sent"?"Sent<br>"+new Date().toLocaleDateString("en-IN",{day:"2-digit",month:"short"}):"Draft<br>held"}</div>
+    <div class="env"><span>To</span><b>${esc(p.first_name)} ${esc(p.last_name||"")}, ${esc(p.position||"")}</b>
+    <span>From</span><b>${esc(passenger)}, Sprinto</b><span>Subject</span><b>${esc(e.subject)}</b></div>
+    <div class="body">${esc(body)}</div>` :
+    `<div class="env"><span>Company</span><b>${esc(d.company?.name||d.domain)}</b><span>Verdict</span><b>${esc(q.verdict||d.status)}</b></div>
+     <div class="body">${esc(q.summary||"No email this time. That's the rule: no pass mark, no contact, no email.")}</div>`;
+  $("#copy").style.display = reached ? "" : "none";
+  $("#copy").onclick = () => navigator.clipboard?.writeText(`Subject: ${e.subject}\n\n${body}`).then(()=>{ $("#copy").textContent="Copied"; setTimeout(()=>$("#copy").textContent="Copy the email",1600); });
+  $("#logRows").innerHTML = (d.decisions||[]).map(x=>`<tr><td>${esc(x.step)}</td><td>${esc(x.decision)}</td><td>${esc(x.why)}</td></tr>`).join("");
+  $("#terminus").classList.add("on");
+}
+
+function resetRide(domain, cls, passenger){
+  $("#dispatches").innerHTML = ""; $("#terminus").classList.remove("on");
+  STOPS.forEach((_,i)=>{ lamp(i,null); $("#rt"+i).textContent="—"; });
+  locoTo(0);
+  $("#rideTitle").innerHTML = `Now leaving <em>for</em> ${esc(domain)}`;
+  const label = {trial:"Trial · dummy data", draft:"Draft · email held", live:"Live · sends to our inbox"}[cls];
+  $("#rideMeta").innerHTML = `Ticket <b>No. ${esc($("#tno").textContent)}</b><br>Passenger <b>${esc(passenger)}</b><br>Class <b>${label}</b>`;
+  $("#ride").classList.add("on");
+  $("#ride").scrollIntoView({behavior: reduce?"auto":"smooth", block:"start"});
+}
+
+// live: the server runs all seven stops in one request, so we show honest "in transit" while waiting,
+// then play back each stop from the real log once the conductor reports.
+async function liveRide(domain, passenger, cls){
+  const notes = ["Leaving the platform. Reading the homepage…","Between stops. The qualifier may go back for more pages…","Still in transit. Long rides mean the qualifier is checking /security or /careers…","Nearly there. Writing and checking the email…"];
+  let n = 0; $("#waitNote").textContent = notes[0];
+  lamp(0,"now"); $("#loco").classList.add("moving");
+  const timer = setInterval(()=>{ n = Math.min(n+1, notes.length-1); $("#waitNote").textContent = notes[n]; locoTo(Math.min(n,2)*0.5); }, 14000);
+  try{
+    const r = await fetch("/api/run",{method:"POST",headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({domain, dry_run: cls!=="live", sender_name: passenger, passcode: $("#pass").value})});
+    const d = await r.json();
+    clearInterval(timer);
+    if (!r.ok) throw new Error(d.error || ("HTTP "+r.status));
+    $("#waitNote").textContent = "The conductor has reported. Playing back each stop from the log.";
+    lamp(0,null);
+    await playRide(d, 650);
+    $("#waitNote").textContent = "";
+    showTerminus(d, passenger);
+  }catch(err){
+    clearInterval(timer); $("#loco").classList.remove("moving"); lamp(0,"halt");
+    $("#waitNote").textContent = `The ride didn't complete: ${err.message}. Try again, or take the trial run.`;
+  }
+}
+
+async function trialRide(passenger){
+  $("#waitNote").textContent = "Trial ride on a made-up company. Nothing leaves your browser.";
+  await playRide(DUMMY, 1100);
+  $("#waitNote").textContent = "";
+  showTerminus(DUMMY, passenger);
+}
+
+// ---------- ticket ----------
+let riding = false;
+const cleanDomain = v => v.trim().toLowerCase().replace(/^https?:\/\//,"").replace(/^www\./,"").replace(/\/.*$/,"");
+const validDomain = v => /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(v);
+
+$("#ticket").addEventListener("submit", async ev => {
+  ev.preventDefault(); if (riding) return;
+  const cls = document.querySelector('input[name="cls"]:checked').value;
+  let domain = cleanDomain($("#domain").value);
+  const passenger = $("#pname").value.trim();
+  if (cls==="trial" && !domain) { domain = DUMMY.domain; $("#domain").value = domain; }
+  $("#f-dom").classList.toggle("bad", cls!=="trial" && !validDomain(domain));
+  $("#f-name").classList.toggle("bad", !passenger);
+  if ((cls!=="trial" && !validDomain(domain)) || !passenger) { $("#tstatus").textContent=""; return; }
+  if (cls!=="trial" && health && !health.ok) { $("#tstatus").innerHTML = '<span class="bad-t">Live rides are closed right now (keys missing on the server). The trial still runs.</span>'; return; }
+  riding = true; $("#punch").disabled = true; $("#punch").textContent = "Punched · departing";
+  $("#tstatus").innerHTML = `<span class="ok">Ticket punched. ${cls==="trial"?"Trial ride":"Ride"} to ${esc(domain)} leaving now.</span>`;
+  resetRide(cls==="trial" ? DUMMY.domain : domain, cls, passenger);
+  await (cls==="trial" ? trialRide(passenger) : liveRide(domain, passenger, cls));
+  riding = false; $("#punch").disabled = false; $("#punch").textContent = "Punch ticket & depart";
+});
+
+["domain","pname"].forEach(id => $("#"+id).addEventListener("input", e => e.target.closest(".field").classList.remove("bad")));
+
+$("#trialTop").addEventListener("click", () => {
+  document.querySelector('input[value="trial"]').checked = true;
+  $("#domain").value = DUMMY.domain;
+  if (!$("#pname").value.trim()) $("#pname").focus();
+  $("#booth").scrollIntoView({behavior: reduce?"auto":"smooth"});
+  if ($("#pname").value.trim()) $("#ticket").requestSubmit();
+});
+
+$("#again").addEventListener("click", () => {
+  newTicket(); $("#ride").classList.remove("on"); $("#terminus").classList.remove("on");
+  $("#tstatus").textContent = ""; $("#booth").scrollIntoView({behavior: reduce?"auto":"smooth"});
+});
+})();
 </script>
 </body>
 </html>
