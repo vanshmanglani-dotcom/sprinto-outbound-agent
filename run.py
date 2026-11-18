@@ -31,6 +31,7 @@ def process(domain: str, sends_left: int) -> ProspectState:
         research.qualify(s)                             # 3 qualify (adaptive loop)
         if s.status == "manual_review" and outreach.human_approved(s.domain):
             s.status = "qualified"                      # human-in-the-loop decision (L4 worst case)
+            s.qualification.update(verdict="qualified", human_approved=True)
             s.decide("3-qualify", "human_approved", "Flagged for review; Growth Lead approved via poc_overrides.json")
         if s.status != "qualified":
             return s
