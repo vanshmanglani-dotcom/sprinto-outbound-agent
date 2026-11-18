@@ -38,6 +38,9 @@ def run_one():
     if not domain or " " in domain or len(domain) > 100:
         return jsonify({"error": "Give one domain, e.g. revspot.ai"}), 400
     os.environ["DRY_RUN"] = "true" if body.get("dry_run", True) else "false"
+    name = (body.get("sender_name") or "").strip()[:60]
+    if name:
+        os.environ["SENDER_NAME"] = name
     state = pipeline.process(domain, sends_left=1)   # one email max per request
     d = asdict(state)
     d["pages"] = {k: len(v.split()) for k, v in state.pages.items()}   # word counts only
